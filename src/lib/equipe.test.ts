@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
   redirect: (destino: string) => redirect(destino),
 }));
 
-const { exigirEquipe } = await import("@/lib/equipe");
+const { exigirEquipe, urlDoLogin } = await import("@/lib/equipe");
 
 beforeEach(() => {
   buscarUsuarioDaEquipe.mockReset();
@@ -33,10 +33,27 @@ describe("exigirEquipe", () => {
     expect(redirect).toHaveBeenCalledWith("/admin/login/?next=%2Fequipe%2Frelatorio");
   });
 
+  it("leva a query na volta: o link filtrado volta filtrado", async () => {
+    buscarUsuarioDaEquipe.mockResolvedValue(null);
+
+    await expect(exigirEquipe("/equipe/relatorio?situacao=regular")).rejects.toThrow();
+    expect(redirect).toHaveBeenCalledWith(
+      "/admin/login/?next=%2Fequipe%2Frelatorio%3Fsituacao%3Dregular",
+    );
+  });
+
   it("com usuário da equipe, devolve o usuário e não redireciona", async () => {
     buscarUsuarioDaEquipe.mockResolvedValue({ nome: "Ana" });
 
     expect(await exigirEquipe("/equipe/relatorio")).toEqual({ nome: "Ana" });
     expect(redirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("urlDoLogin", () => {
+  it("monta o login do Admin com a volta codificada", () => {
+    expect(urlDoLogin("/equipe/relatorio?de=2026-01-01&situacao=regular")).toBe(
+      "/admin/login/?next=%2Fequipe%2Frelatorio%3Fde%3D2026-01-01%26situacao%3Dregular",
+    );
   });
 });

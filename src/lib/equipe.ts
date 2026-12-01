@@ -10,6 +10,16 @@ import { redirect } from "next/navigation";
 import { buscarUsuarioDaEquipe, type UsuarioDaEquipe } from "@/lib/api";
 
 /**
+ * O login do Admin, que devolve a pessoa a `voltarPara` depois.
+ *
+ * `voltarPara` pode levar a query (`/equipe/relatorio?situacao=regular`):
+ * quem abre um link filtrado sem sessão volta ao mesmo recorte.
+ */
+export function urlDoLogin(voltarPara: string): string {
+  return `/admin/login/?next=${encodeURIComponent(voltarPara)}`;
+}
+
+/**
  * Chamada no topo de toda página de `/equipe`. Sem sessão de equipe, manda
  * para o login do Admin, que devolve a pessoa a `voltarPara` depois.
  *
@@ -18,6 +28,6 @@ import { buscarUsuarioDaEquipe, type UsuarioDaEquipe } from "@/lib/api";
  */
 export async function exigirEquipe(voltarPara: string): Promise<UsuarioDaEquipe> {
   const usuario = await buscarUsuarioDaEquipe();
-  if (!usuario) redirect(`/admin/login/?next=${encodeURIComponent(voltarPara)}`);
+  if (!usuario) redirect(urlDoLogin(voltarPara));
   return usuario;
 }
