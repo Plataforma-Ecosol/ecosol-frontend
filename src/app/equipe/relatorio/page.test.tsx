@@ -8,11 +8,13 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { IndicadoresDoRelatorio } from "@/tipos/api";
+import type { DistribuicaoDoRelatorio, IndicadoresDoRelatorio } from "@/tipos/api";
 
 const buscarIndicadoresDoRelatorio = vi.fn();
+const buscarDistribuicaoDoRelatorio = vi.fn();
 vi.mock("@/lib/api", () => ({
   buscarIndicadoresDoRelatorio: (f: unknown) => buscarIndicadoresDoRelatorio(f),
+  buscarDistribuicaoDoRelatorio: (f: unknown) => buscarDistribuicaoDoRelatorio(f),
 }));
 
 const exigirEquipe = vi.fn();
@@ -40,10 +42,24 @@ const INDICADORES: IndicadoresDoRelatorio = {
   total_membros: 214,
 };
 
+const DISTRIBUICAO: DistribuicaoDoRelatorio = {
+  total: 48,
+  por_bairro: [
+    { bairro: "Centro", total: 30 },
+    { bairro: null, total: 18 },
+  ],
+  por_categoria: [{ id: 1, nome: "Alimentação", slug: "alimentacao", total: 48 }],
+  por_mes: [
+    { mes: "2026-10", total: 20 },
+    { mes: "2026-11", total: 28 },
+  ],
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   exigirEquipe.mockResolvedValue({ nome: "Jean" });
   buscarIndicadoresDoRelatorio.mockResolvedValue(INDICADORES);
+  buscarDistribuicaoDoRelatorio.mockResolvedValue(DISTRIBUICAO);
 });
 
 describe("Relatório da equipe", () => {
@@ -59,10 +75,23 @@ describe("Relatório da equipe", () => {
     );
   });
 
-  it("se a API devolver null (sessão expirou), manda ao login", async () => {
-    buscarIndicadoresDoRelatorio.mockResolvedValue(null);
+  it("com dados, mostra os três gráficos", async () => {
+    render(await RelatorioDaEquipe());
 
-    await expect(RelatorioDaEquipe()).rejects.toThrow("NEXT_REDIRECT");
-    expect(redirect).toHaveBeenCalledWith("/admin/login/?next=%2Fequipe%2Frelatorio");
+    const titulos = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(titulos).toEqual(["Coletivos por bairro", "Coletivos por categoria", "Cadastros por mês"]);
   });
+
+  it.each(["indicadores", "distribuicao"])(
+    "se a API de %s devolver null (sessão expirou), manda ao login",
+    async (qual) => {
+      (qual === "indicadores"
+        ? buscarIndicadoresDoRelatorio
+        : buscarDistribuicaoDoRelatorio
+      ).mockResolvedValue(null);
+
+      await expect(RelatorioDaEquipe()).rejects.toThrow("NEXT_REDIRECT");
+      expect(redirect).toHaveBeenCalledWith("/admin/login/?next=%2Fequipe%2Frelatorio");
+    },
+  );
 });
