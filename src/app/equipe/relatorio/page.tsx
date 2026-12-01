@@ -2,11 +2,18 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { CartoesDeIndicadores } from "@/componentes/relatorio/CartoesDeIndicadores";
+import { FiltrosDoRelatorio } from "@/componentes/relatorio/FiltrosDoRelatorio";
 import { GraficoDeBarras } from "@/componentes/relatorio/GraficoDeBarras";
 import { GraficoPorMes } from "@/componentes/relatorio/GraficoPorMes";
 import { buscarDistribuicaoDoRelatorio, buscarIndicadoresDoRelatorio } from "@/lib/api";
+import { comParametros, type ParametrosDaRota } from "@/lib/consulta";
 import { exigirEquipe, urlDoLogin } from "@/lib/equipe";
-import { linhasDeBairro, linhasDeCategoria } from "@/lib/relatorio";
+import {
+  filtrosDoRelatorio,
+  hojeEmSaoPaulo,
+  linhasDeBairro,
+  linhasDeCategoria,
+} from "@/lib/relatorio";
 import { ENDERECO_DA_AREA_DA_EQUIPE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -23,15 +30,21 @@ export const metadata: Metadata = {
  * nem dado de pessoa (HU21, cenário 5). Ver
  * `docs/PRD/PRD_Relatorio_de_Coletivos_v1.md`.
  */
-export default async function RelatorioDaEquipe() {
-  const voltarPara = "/equipe/relatorio";
+type Props = { searchParams: Promise<ParametrosDaRota> };
+
+export default async function RelatorioDaEquipe({ searchParams }: Props) {
+  // Filtros já limpos: data inválida ou situação fora da lista não chegam à
+  // API, que responderia 400 e derrubaria a página.
+  const filtros = filtrosDoRelatorio(await searchParams);
+  // Com a query: quem abre um link filtrado sem sessão volta ao mesmo recorte.
+  const voltarPara = `/equipe/relatorio${comParametros({}, filtros)}`;
 
   // Em paralelo: com o Render acordando, esperar uma chamada de cada vez
   // multiplicaria a espera.
   const [usuario, indicadores, distribuicao] = await Promise.all([
     exigirEquipe(voltarPara),
-    buscarIndicadoresDoRelatorio({}),
-    buscarDistribuicaoDoRelatorio({}),
+    buscarIndicadoresDoRelatorio(filtros),
+    buscarDistribuicaoDoRelatorio(filtros),
   ]);
   // A sessão expirou entre uma chamada e outra.
   if (!indicadores || !distribuicao) redirect(urlDoLogin(voltarPara));
@@ -53,6 +66,12 @@ export default async function RelatorioDaEquipe() {
           Voltar ao Admin <span aria-hidden="true">&nbsp;→</span>
         </a>
       </header>
+
+      <FiltrosDoRelatorio
+        filtros={filtros}
+        situacoes={indicadores.por_situacao}
+        hoje={hojeEmSaoPaulo()}
+      />
 
       <CartoesDeIndicadores indicadores={indicadores} />
 

@@ -1,11 +1,135 @@
 /**
- * As regras do Relatório da equipe que não são HTML: o agrupamento dos
- * gráficos, os rótulos dos meses e, mais adiante, os filtros da URL.
+ * As regras do Relatório da equipe que não são HTML: os filtros da URL, o
+ * agrupamento dos gráficos e os rótulos dos meses.
  *
  * Funções puras, sem JSX e sem `fetch`, para cada regra ser testada sozinha.
  * Ver `docs/PRD/PRD_Relatorio_de_Coletivos_v1.md`.
  */
-import type { DistribuicaoDoRelatorio } from "@/tipos/api";
+import { primeiro, type ParametrosDaRota } from "@/lib/consulta";
+import { dataDoFiltro } from "@/lib/filtros";
+import type {
+  DistribuicaoDoRelatorio,
+  FiltrosDoRelatorio,
+  IndicadoresDoRelatorio,
+  SlugDaSituacao,
+} from "@/tipos/api";
+
+// --- Filtros ----------------------------------------------------------------
+
+/**
+ * As situações que a API aceita, os mesmos valores de `Coletivo.Situacao`.
+ *
+ * Os nomes ("Regular", "Em transição") vêm da API, em `por_situacao`. Esta
+ * lista só existe para descartar um valor adulterado na URL antes de chamar a
+ * API, que responderia 400 e derrubaria a página.
+ */
+export const SITUACOES: readonly SlugDaSituacao[] = ["regular", "em_transicao", "encerrado"];
+
+function ehSituacao(valor: string | undefined): valor is SlugDaSituacao {
+  return (SITUACOES as readonly string[]).includes(valor ?? "");
+}
+
+/**
+ * Lê e limpa os `searchParams` da página.
+ *
+ * Data fora de AAAA-MM-DD ou inexistente, e situação fora da lista, são
+ * ignoradas, como o `dataDoFiltro` da agenda: uma URL adulterada não vira
+ * página de erro. Com `de` depois de `ate`, as duas trocam de lugar: quem
+ * digitou invertido quer o período entre elas.
+ */
+export function filtrosDoRelatorio(parametros: ParametrosDaRota): FiltrosDoRelatorio {
+  let de = dataDoFiltro(parametros.de);
+  let ate = dataDoFiltro(parametros.ate);
+  if (de && ate && de > ate) [de, ate] = [ate, de];
+
+  const situacao = primeiro(parametros.situacao);
+
+  const filtros: FiltrosDoRelatorio = {};
+  if (de) filtros.de = de;
+  if (ate) filtros.ate = ate;
+  if (ehSituacao(situacao)) filtros.situacao = situacao;
+  return filtros;
+}
+
+export function temFiltro(filtros: FiltrosDoRelatorio): boolean {
+  return Boolean(filtros.de || filtros.ate || filtros.situacao);
+}
+
+const DIA_EM_SAO_PAULO = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/**
+ * O dia de hoje em São Paulo, AAAA-MM-DD.
+ *
+ * Com o fuso declarado: o servidor roda em UTC, e às 23h30 de Niterói ele já
+ * estaria no dia seguinte.
+ */
+export function hojeEmSaoPaulo(agora: Date = new Date()): string {
+  return DIA_EM_SAO_PAULO.format(agora);
+}
+
+/**
+ * O mesmo dia, `meses` meses antes. Quando o dia não existe no mês de
+ * destino, vale o último dia dele: 31/03 menos 1 mês dá 28/02 (29/02 em ano
+ * bissexto).
+ */
+function mesesAntes(dia: string, meses: number): string {
+  const [ano, mes, numero] = dia.split("-").map(Number);
+  const indice = ano * 12 + (mes - 1) - meses;
+  const anoDestino = Math.floor(indice / 12);
+  const mesDestino = (indice % 12) + 1;
+  const ultimoDia = new Date(Date.UTC(anoDestino, mesDestino, 0)).getUTCDate();
+  const dd = Math.min(numero, ultimoDia);
+  return `${String(anoDestino).padStart(4, "0")}-${String(mesDestino).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
+}
+
+export type AtalhoDePeriodo = { rotulo: string; de?: string; ate?: string };
+
+/**
+ * Os atalhos de período: "Todo o período", "Últimos 12 meses", "Últimos 6
+ * meses" e "Último mês". `ate` é hoje, e `de` é o mesmo dia N meses antes.
+ * "Todo o período" não tem datas: é o padrão da página.
+ */
+export function atalhosDePeriodo(hoje: string): AtalhoDePeriodo[] {
+  return [
+    { rotulo: "Todo o período" },
+    { rotulo: "Últimos 12 meses", de: mesesAntes(hoje, 12), ate: hoje },
+    { rotulo: "Últimos 6 meses", de: mesesAntes(hoje, 6), ate: hoje },
+    { rotulo: "Último mês", de: mesesAntes(hoje, 1), ate: hoje },
+  ];
+}
+
+/** `2026-06-01` → `01/06/2026`, sem passar por fuso horário. */
+function dataNaTela(iso: string): string {
+  const [ano, mes, dia] = iso.split("-");
+  return `${dia}/${mes}/${ano}`;
+}
+
+/**
+ * O recorte em uma frase, para a tela e para o cabeçalho do PDF:
+ * "Cadastrados de 01/06/2026 a 30/11/2026 · Situação: Regular", ou "Todos os
+ * coletivos cadastrados". O nome da situação vem da API.
+ */
+export function descricaoDoRecorte(
+  filtros: FiltrosDoRelatorio,
+  situacoes: IndicadoresDoRelatorio["por_situacao"],
+): string {
+  const { de, ate, situacao } = filtros;
+  let periodo = "Todos os coletivos cadastrados";
+  if (de && ate) periodo = `Cadastrados de ${dataNaTela(de)} a ${dataNaTela(ate)}`;
+  else if (de) periodo = `Cadastrados a partir de ${dataNaTela(de)}`;
+  else if (ate) periodo = `Cadastrados até ${dataNaTela(ate)}`;
+
+  if (!situacao) return periodo;
+  const nome = situacoes.find((linha) => linha.slug === situacao)?.nome ?? situacao;
+  return `${periodo} · Situação: ${nome}`;
+}
+
+// --- Gráficos ---------------------------------------------------------------
 
 /** Uma barra de gráfico, já com o texto que vai na tela. */
 export type LinhaDoGrafico = {

@@ -55,6 +55,11 @@ const DISTRIBUICAO: DistribuicaoDoRelatorio = {
   ],
 };
 
+/** As props da página, com os `searchParams` como o Next entrega (uma Promise). */
+function comParametros(parametros: Record<string, string | string[]> = {}) {
+  return { searchParams: Promise.resolve(parametros) };
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   exigirEquipe.mockResolvedValue({ nome: "Jean" });
@@ -64,7 +69,7 @@ beforeEach(() => {
 
 describe("Relatório da equipe", () => {
   it("mostra a saudação, os cartões e o link de volta ao Admin", async () => {
-    render(await RelatorioDaEquipe());
+    render(await RelatorioDaEquipe(comParametros()));
 
     expect(screen.getByRole("heading", { level: 1, name: "Relatório da equipe" })).toBeInTheDocument();
     expect(screen.getByText("Olá, Jean.")).toBeInTheDocument();
@@ -76,10 +81,51 @@ describe("Relatório da equipe", () => {
   });
 
   it("com dados, mostra os três gráficos", async () => {
-    render(await RelatorioDaEquipe());
+    render(await RelatorioDaEquipe(comParametros()));
 
     const titulos = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(titulos).toEqual(["Coletivos por bairro", "Coletivos por categoria", "Cadastros por mês"]);
+  });
+
+  it("os filtros da URL chegam limpos às duas chamadas da API", async () => {
+    await RelatorioDaEquipe(
+      comParametros({ de: "2026-11-30", ate: "2026-01-01", situacao: "regular", outro: "x" }),
+    );
+
+    const esperado = { de: "2026-01-01", ate: "2026-11-30", situacao: "regular" };
+    expect(buscarIndicadoresDoRelatorio).toHaveBeenCalledWith(esperado);
+    expect(buscarDistribuicaoDoRelatorio).toHaveBeenCalledWith(esperado);
+  });
+
+  it("filtro adulterado não chega à API", async () => {
+    await RelatorioDaEquipe(comParametros({ de: "2026-13-01", situacao: "xyz" }));
+
+    expect(buscarIndicadoresDoRelatorio).toHaveBeenCalledWith({});
+    expect(buscarDistribuicaoDoRelatorio).toHaveBeenCalledWith({});
+    expect(exigirEquipe).toHaveBeenCalledWith("/equipe/relatorio");
+  });
+
+  it("a guarda recebe o endereço filtrado, para o login voltar a ele", async () => {
+    await RelatorioDaEquipe(comParametros({ situacao: "regular" }));
+
+    expect(exigirEquipe).toHaveBeenCalledWith("/equipe/relatorio?situacao=regular");
+  });
+
+  it("mostra os filtros com as situações vindas da API", async () => {
+    render(await RelatorioDaEquipe(comParametros({ situacao: "encerrado" })));
+
+    expect(screen.getByLabelText("Situação")).toHaveValue("encerrado");
+  });
+
+  it("se a sessão expirar, o login volta ao endereço filtrado", async () => {
+    buscarIndicadoresDoRelatorio.mockResolvedValue(null);
+
+    await expect(
+      RelatorioDaEquipe(comParametros({ de: "2026-06-01", situacao: "regular" })),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(redirect).toHaveBeenCalledWith(
+      "/admin/login/?next=%2Fequipe%2Frelatorio%3Fde%3D2026-06-01%26situacao%3Dregular",
+    );
   });
 
   it.each(["indicadores", "distribuicao"])(
@@ -90,7 +136,7 @@ describe("Relatório da equipe", () => {
         : buscarDistribuicaoDoRelatorio
       ).mockResolvedValue(null);
 
-      await expect(RelatorioDaEquipe()).rejects.toThrow("NEXT_REDIRECT");
+      await expect(RelatorioDaEquipe(comParametros())).rejects.toThrow("NEXT_REDIRECT");
       expect(redirect).toHaveBeenCalledWith("/admin/login/?next=%2Fequipe%2Frelatorio");
     },
   );
