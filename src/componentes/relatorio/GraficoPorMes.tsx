@@ -4,7 +4,7 @@
  * O valor fica escrito em cima de cada coluna; o dourado do mês de maior total
  * é destaque, explicado na legenda, e não a única informação. Para o leitor de
  * tela, o SVG é uma imagem com resumo (`role="img"`), e os números vão numa
- * tabela `sr-only`. Cada coluna tem um `<title>`, que vira o tooltip nativo.
+ * tabela escondida da tela (`sr-only`). Cada coluna tem um `<title>`, que vira o tooltip nativo.
  *
  * Até 12 meses cabem em 360 px. Acima disso o bloco rola na horizontal, com
  * largura mínima por coluna, em vez de espremer os rótulos.
@@ -54,7 +54,7 @@ export function GraficoPorMes({
   });
 
   return (
-    <figure className="space-y-3 rounded-lg border border-dourado-200 bg-white p-4 break-inside-avoid">
+    <figure className="relative space-y-3 rounded-lg border border-dourado-200 bg-white p-4 break-inside-avoid">
       <figcaption className="space-y-1">
         <h2 className="text-lg font-bold text-azul">Cadastros por mês</h2>
         <p className="text-sm text-texto/75">Pela data em que o coletivo foi cadastrado.</p>
@@ -136,23 +136,29 @@ export function GraficoPorMes({
         </p>
       )}
 
-      <table className="sr-only">
-        <caption>Cadastros por mês</caption>
-        <thead>
-          <tr>
-            <th scope="col">Mês</th>
-            <th scope="col">Cadastros</th>
-          </tr>
-        </thead>
-        <tbody>
-          {porMes.map(({ mes, total }) => (
-            <tr key={mes}>
-              <th scope="row">{mesPorExtenso(mes)}</th>
-              <td>{total}</td>
+      {/* `sr-only` num `div`, e não na `<table>`: tabela ignora a altura de
+          1 px e cresce com as linhas. Como `sr-only` é `position: absolute`,
+          ela vazava para baixo do rodapé e criava um espaço em branco no fim
+          da página. */}
+      <div className="sr-only">
+        <table>
+          <caption>Cadastros por mês</caption>
+          <thead>
+            <tr>
+              <th scope="col">Mês</th>
+              <th scope="col">Cadastros</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {porMes.map(({ mes, total }) => (
+              <tr key={mes}>
+                <th scope="row">{mesPorExtenso(mes)}</th>
+                <td>{total}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

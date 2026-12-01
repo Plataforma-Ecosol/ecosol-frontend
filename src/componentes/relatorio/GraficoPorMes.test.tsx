@@ -61,7 +61,10 @@ describe("GraficoPorMes", () => {
     render(<GraficoPorMes porMes={POR_MES} />);
 
     const tabela = screen.getByRole("table", { name: "Cadastros por mês" });
-    expect(tabela).toHaveClass("sr-only");
+    // `sr-only` no invólucro: na própria `<table>` ela cresce com as linhas e
+    // vaza para baixo do rodapé.
+    expect(tabela).not.toHaveClass("sr-only");
+    expect(tabela.parentElement).toHaveClass("sr-only");
     const linhas = screen.getAllByRole("row").slice(1);
     expect(linhas.map((linha) => linha.textContent)).toEqual([
       "dezembro de 20252",
