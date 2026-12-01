@@ -80,6 +80,27 @@ describe("Relatório da equipe", () => {
     );
   });
 
+  it("tem o botão de exportar PDF e o cabeçalho que só aparece na impressão", async () => {
+    render(await RelatorioDaEquipe(comParametros({ de: "2026-06-01", ate: "2026-11-30" })));
+
+    expect(screen.getByRole("button", { name: "Exportar PDF" })).toBeInTheDocument();
+    const impressao = screen.getByText("Relatório de coletivos · Plataforma ES Niterói")
+      .parentElement as HTMLElement;
+    expect(impressao).toHaveClass("hidden", "print:block");
+    expect(impressao).toHaveTextContent("Cadastrados de 01/06/2026 a 30/11/2026");
+    expect(impressao).toHaveTextContent(/Gerado em \d{2}\/\d{2}\/\d{4} às \d{1,2}h/);
+  });
+
+  it("filtros, atalhos e o link do Admin somem na impressão, e as cores ficam", async () => {
+    const { container } = render(await RelatorioDaEquipe(comParametros()));
+
+    expect(screen.getByRole("region", { name: "Filtros do relatório" })).toHaveClass("print:hidden");
+    expect(screen.getByRole("link", { name: /Voltar ao Admin/ }).closest("header")).toHaveClass(
+      "print:hidden",
+    );
+    expect(container.firstChild).toHaveClass("[print-color-adjust:exact]");
+  });
+
   it("com dados, mostra os três gráficos", async () => {
     render(await RelatorioDaEquipe(comParametros()));
 

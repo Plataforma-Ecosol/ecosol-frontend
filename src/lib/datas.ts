@@ -26,6 +26,13 @@ const DATA_CURTA = new Intl.DateTimeFormat("pt-BR", {
   month: "short",
 });
 
+const DATA_NUMERICA = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: FUSO,
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+
 const HORA = new Intl.DateTimeFormat("pt-BR", {
   timeZone: FUSO,
   hour: "2-digit",
@@ -149,4 +156,12 @@ export function formatarDataCurta(iso: string): string {
   const data = paraData(iso);
   if (!data) return iso;
   return `${DATA_CURTA.format(data)}, ${hora(data)}`;
+}
+
+/**
+ * Data e hora em números, para o "Gerado em" do PDF do Relatório:
+ * `30/11/2026 às 21h40`. Recebe o instante (`Date`), não texto da API.
+ */
+export function formatarDataEHora(data: Date): string {
+  return `${DATA_NUMERICA.format(data)} às ${hora(data)}`;
 }

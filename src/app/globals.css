@@ -137,3 +137,12 @@ body {
     Arial,
     sans-serif;
 }
+
+/**
+ * Folha da impressão: A4 retrato, em todas as páginas do site. O "Exportar
+ * PDF" do Relatório da equipe é a impressão do navegador ("Salvar como PDF").
+ */
+@page {
+  size: A4 portrait;
+  margin: 15mm;
+}

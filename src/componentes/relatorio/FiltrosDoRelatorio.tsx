@@ -31,7 +31,7 @@ export function FiltrosDoRelatorio({
   hoje: string;
 }) {
   return (
-    <section aria-label="Filtros do relatório" className="space-y-4">
+    <section aria-label="Filtros do relatório" className="space-y-4 print:hidden">
       <nav aria-label="Atalhos de período">
         <ul className="flex flex-wrap gap-2">
           {atalhosDePeriodo(hoje).map(({ rotulo, de, ate }) => {

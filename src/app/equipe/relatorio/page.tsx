@@ -3,14 +3,17 @@ import { redirect } from "next/navigation";
 
 import Link from "next/link";
 
+import { BotaoExportarPdf } from "@/componentes/relatorio/BotaoExportarPdf";
 import { CartoesDeIndicadores } from "@/componentes/relatorio/CartoesDeIndicadores";
 import { FiltrosDoRelatorio } from "@/componentes/relatorio/FiltrosDoRelatorio";
 import { GraficoDeBarras } from "@/componentes/relatorio/GraficoDeBarras";
 import { GraficoPorMes } from "@/componentes/relatorio/GraficoPorMes";
 import { buscarDistribuicaoDoRelatorio, buscarIndicadoresDoRelatorio } from "@/lib/api";
 import { comParametros, type ParametrosDaRota } from "@/lib/consulta";
+import { formatarDataEHora } from "@/lib/datas";
 import { exigirEquipe, urlDoLogin } from "@/lib/equipe";
 import {
+  descricaoDoRecorte,
   filtrosDoRelatorio,
   hojeEmSaoPaulo,
   linhasDeBairro,
@@ -54,18 +57,31 @@ export default async function RelatorioDaEquipe({ searchParams }: Props) {
 
   const bairros = linhasDeBairro(distribuicao.por_bairro);
   const semDados = indicadores.total_coletivos === 0;
+  const recorte = descricaoDoRecorte(filtros, indicadores.por_situacao);
 
   return (
-    <section className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    // `print-color-adjust: exact`: sem isso o navegador descarta as cores de
+    // fundo na impressão, e as barras (que são `div` com fundo) somem do PDF.
+    <section className="space-y-6 [print-color-adjust:exact]">
+      {/* Só na impressão: o que o PDF precisa dizer sozinho, fora do site. */}
+      <header className="hidden space-y-1 border-b-2 border-dourado pb-3 print:block">
+        <p className="text-xl font-bold text-azul">Relatório de coletivos · Plataforma ES Niterói</p>
+        <p className="text-sm">{recorte}</p>
+        <p className="text-sm text-texto/75">Gerado em {formatarDataEHora(new Date())}</p>
+      </header>
+
+      <header className="flex flex-wrap items-start justify-between gap-4 print:hidden">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold text-azul">Relatório da equipe</h1>
           <p>Olá, {usuario.nome}.</p>
         </div>
-        {/* `<a>`, e não `<Link>`: o Admin não é página do Next. */}
-        <a href={ENDERECO_DA_AREA_DA_EQUIPE} className={CLASSES_DO_LINK}>
-          Voltar ao Admin <span aria-hidden="true">&nbsp;→</span>
-        </a>
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          {/* `<a>`, e não `<Link>`: o Admin não é página do Next. */}
+          <a href={ENDERECO_DA_AREA_DA_EQUIPE} className={CLASSES_DO_LINK}>
+            Voltar ao Admin <span aria-hidden="true">&nbsp;→</span>
+          </a>
+          <BotaoExportarPdf />
+        </div>
       </header>
 
       <FiltrosDoRelatorio

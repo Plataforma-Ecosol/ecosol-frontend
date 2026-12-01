@@ -74,12 +74,15 @@ export default function RootLayout({
             menu em vez de percorrê-lo a cada troca de página. */}
         <a
           href="#conteudo"
-          className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3 focus:text-azul"
+          className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3 focus:text-azul print:hidden"
         >
           Pular para o conteúdo
         </a>
 
-        <header className="border-b-2 border-dourado bg-azul text-bege">
+        {/* `print:hidden` no cabeçalho, no rodapé e no "Pular para o
+            conteúdo": a página impressa (e o PDF do Relatório) fica só com o
+            conteúdo. */}
+        <header className="border-b-2 border-dourado bg-azul text-bege print:hidden">
           {/* Uma linha só, também no celular: logo à esquerda, menu à direita.
               O `flex-wrap` só entra em jogo sem JavaScript, quando os links do
               `<noscript>` descem para a linha de baixo. */}
@@ -93,7 +96,7 @@ export default function RootLayout({
           {children}
         </main>
 
-        <footer className="border-t-2 border-dourado bg-azul text-bege">
+        <footer className="border-t-2 border-dourado bg-azul text-bege print:hidden">
           <div className="mx-auto flex max-w-5xl items-start gap-4 px-4 py-6 text-sm">
             <Logo lugar="rodape" />
             <div>

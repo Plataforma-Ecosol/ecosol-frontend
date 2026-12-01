@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatarDataCurta,
+  formatarDataEHora,
   formatarDia,
   formatarHorario,
   formatarQuando,
@@ -142,5 +143,16 @@ describe("partesDaData", () => {
 
   it("devolve null para data impossível de ler", () => {
     expect(partesDaData("nao é uma data")).toBeNull();
+  });
+});
+
+describe("formatarDataEHora", () => {
+  it("usa o fuso de São Paulo, não o do servidor", () => {
+    // 00h40 de 01/12 em UTC são 21h40 de 30/11 em Niterói.
+    expect(formatarDataEHora(new Date("2026-12-01T00:40:00Z"))).toBe("30/11/2026 às 21h40");
+  });
+
+  it("hora cheia sem minutos", () => {
+    expect(formatarDataEHora(new Date("2026-03-05T12:00:00-03:00"))).toBe("05/03/2026 às 12h");
   });
 });
