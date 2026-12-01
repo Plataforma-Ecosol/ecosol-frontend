@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import Link from "next/link";
+
 import { CartoesDeIndicadores } from "@/componentes/relatorio/CartoesDeIndicadores";
 import { FiltrosDoRelatorio } from "@/componentes/relatorio/FiltrosDoRelatorio";
 import { GraficoDeBarras } from "@/componentes/relatorio/GraficoDeBarras";
@@ -13,6 +15,7 @@ import {
   hojeEmSaoPaulo,
   linhasDeBairro,
   linhasDeCategoria,
+  temFiltro,
 } from "@/lib/relatorio";
 import { ENDERECO_DA_AREA_DA_EQUIPE } from "@/lib/site";
 
@@ -50,6 +53,7 @@ export default async function RelatorioDaEquipe({ searchParams }: Props) {
   if (!indicadores || !distribuicao) redirect(urlDoLogin(voltarPara));
 
   const bairros = linhasDeBairro(distribuicao.por_bairro);
+  const semDados = indicadores.total_coletivos === 0;
 
   return (
     <section className="space-y-6">
@@ -59,10 +63,7 @@ export default async function RelatorioDaEquipe({ searchParams }: Props) {
           <p>Olá, {usuario.nome}.</p>
         </div>
         {/* `<a>`, e não `<Link>`: o Admin não é página do Next. */}
-        <a
-          href={ENDERECO_DA_AREA_DA_EQUIPE}
-          className="inline-flex min-h-11 items-center font-medium text-azul underline underline-offset-4 hover:text-azul-900"
-        >
+        <a href={ENDERECO_DA_AREA_DA_EQUIPE} className={CLASSES_DO_LINK}>
           Voltar ao Admin <span aria-hidden="true">&nbsp;→</span>
         </a>
       </header>
@@ -73,23 +74,57 @@ export default async function RelatorioDaEquipe({ searchParams }: Props) {
         hoje={hojeEmSaoPaulo()}
       />
 
-      <CartoesDeIndicadores indicadores={indicadores} />
+      {semDados ? (
+        // Sem coletivo no recorte, uma mensagem no lugar de cartões zerados e
+        // gráficos vazios (HU21, cenário 4). Os filtros continuam acima.
+        <SemDados filtrando={temFiltro(filtros)} />
+      ) : (
+        <>
+          <CartoesDeIndicadores indicadores={indicadores} />
 
-      <GraficoDeBarras
-        titulo="Coletivos por bairro"
-        nota={
-          bairros.some((linha) => linha.tipo === "outros")
-            ? "Os 10 bairros com mais coletivos. Os demais aparecem somados em “Outros”."
-            : undefined
-        }
-        linhas={bairros}
-      />
-      <GraficoDeBarras
-        titulo="Coletivos por categoria"
-        nota="Um coletivo pode estar em mais de uma categoria, por isso a soma passa do total."
-        linhas={linhasDeCategoria(distribuicao.por_categoria)}
-      />
-      <GraficoPorMes porMes={distribuicao.por_mes} />
+          <GraficoDeBarras
+            titulo="Coletivos por bairro"
+            nota={
+              bairros.some((linha) => linha.tipo === "outros")
+                ? "Os 10 bairros com mais coletivos. Os demais aparecem somados em “Outros”."
+                : undefined
+            }
+            linhas={bairros}
+          />
+          <GraficoDeBarras
+            titulo="Coletivos por categoria"
+            nota="Um coletivo pode estar em mais de uma categoria, por isso a soma passa do total."
+            linhas={linhasDeCategoria(distribuicao.por_categoria)}
+          />
+          <GraficoPorMes porMes={distribuicao.por_mes} />
+        </>
+      )}
     </section>
+  );
+}
+
+const CLASSES_DO_LINK =
+  "inline-flex min-h-11 items-center font-medium text-azul underline underline-offset-4 hover:text-azul-900";
+
+function SemDados({ filtrando }: { filtrando: boolean }) {
+  return (
+    <div className="rounded-lg border border-dourado-200 bg-dourado-50 p-6 text-center">
+      {filtrando ? (
+        <>
+          <p className="font-semibold text-azul">Nenhum coletivo cadastrado com esse filtro.</p>
+          <Link href="/equipe/relatorio" className={CLASSES_DO_LINK}>
+            Limpar filtros
+          </Link>
+        </>
+      ) : (
+        <>
+          <p className="font-semibold text-azul">Ainda não há coletivos cadastrados.</p>
+          {/* `<a>`: o Admin não é página do Next. */}
+          <a href={`${ENDERECO_DA_AREA_DA_EQUIPE}rede/coletivo/add/`} className={CLASSES_DO_LINK}>
+            Cadastrar coletivo no Admin
+          </a>
+        </>
+      )}
+    </div>
   );
 }

@@ -87,6 +87,39 @@ describe("Relatório da equipe", () => {
     expect(titulos).toEqual(["Coletivos por bairro", "Coletivos por categoria", "Cadastros por mês"]);
   });
 
+  it("sem coletivos e sem filtro, convida a cadastrar no Admin, sem cartões nem gráficos", async () => {
+    buscarIndicadoresDoRelatorio.mockResolvedValue({ ...INDICADORES, total_coletivos: 0 });
+    buscarDistribuicaoDoRelatorio.mockResolvedValue({
+      total: 0, por_bairro: [], por_categoria: [], por_mes: [],
+    });
+
+    render(await RelatorioDaEquipe(comParametros()));
+
+    expect(screen.getByText("Ainda não há coletivos cadastrados.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Cadastrar coletivo no Admin" })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/\/admin\/rede\/coletivo\/add\/$/),
+    );
+    expect(screen.queryByRole("list", { name: "Indicadores" })).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("heading", { level: 2 })).toHaveLength(0);
+    // Os filtros continuam na tela.
+    expect(screen.getByLabelText("Situação")).toBeInTheDocument();
+  });
+
+  it("sem coletivos no filtro, diz isso e oferece limpar os filtros", async () => {
+    buscarIndicadoresDoRelatorio.mockResolvedValue({ ...INDICADORES, total_coletivos: 0 });
+    buscarDistribuicaoDoRelatorio.mockResolvedValue({
+      total: 0, por_bairro: [], por_categoria: [], por_mes: [],
+    });
+
+    render(await RelatorioDaEquipe(comParametros({ situacao: "encerrado" })));
+
+    expect(screen.getByText("Nenhum coletivo cadastrado com esse filtro.")).toBeInTheDocument();
+    expect(screen.queryByText("Ainda não há coletivos cadastrados.")).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("heading", { level: 2 })).toHaveLength(0);
+    expect(screen.getAllByRole("link", { name: "Limpar filtros" }).length).toBeGreaterThan(0);
+  });
+
   it("os filtros da URL chegam limpos às duas chamadas da API", async () => {
     await RelatorioDaEquipe(
       comParametros({ de: "2026-11-30", ate: "2026-01-01", situacao: "regular", outro: "x" }),
