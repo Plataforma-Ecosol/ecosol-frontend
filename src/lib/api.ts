@@ -24,7 +24,10 @@ import { connection } from "next/server";
 
 import type {
   Coletivo,
+  DistribuicaoDoRelatorio,
   Evento,
+  FiltrosDoRelatorio,
+  IndicadoresDoRelatorio,
   OpcoesDeFiltroDeColetivo,
   OpcoesDeFiltroDeEvento,
   Pagina,
@@ -266,7 +269,7 @@ const COOKIE_DA_SESSAO = "sessionid";
 export type UsuarioDaEquipe = { nome: string };
 
 /**
- * Quem está logado como equipe, ou `null`.
+ * Uma chamada à API da equipe, ou `null` quando a sessão não é de equipe.
  *
  * O cookie existe aqui porque o login do Admin acontece pelo endereço deste
  * site (rewrite de `/admin/` no `next.config.ts`, decisão 8.6 do PRD
@@ -277,18 +280,49 @@ export type UsuarioDaEquipe = { nome: string };
  * resposta de quem está logado não pode ser reaproveitada para outra pessoa.
  * Só o `sessionid` é repassado, nenhum outro cookie do navegador.
  */
-export async function buscarUsuarioDaEquipe(): Promise<UsuarioDaEquipe | null> {
+async function buscarDaEquipe<T>(
+  caminho: string,
+  descricao: string,
+  parametros: Parametros = {},
+): Promise<T | null> {
   const sessao = (await cookies()).get(COOKIE_DA_SESSAO)?.value;
   if (!sessao) return null;
 
-  const resposta = await fetch(montarUrl("/api/equipe/eu/"), {
+  const resposta = await fetch(montarUrl(caminho, parametros), {
     headers: { cookie: `${COOKIE_DA_SESSAO}=${sessao}` },
     cache: "no-store",
   });
 
   if (resposta.status === 401 || resposta.status === 403) return null;
   if (!resposta.ok) {
-    throw new ErroDaApi("Falha ao consultar a sessão da equipe", resposta.status);
+    throw new ErroDaApi(`Falha ao consultar ${descricao}`, resposta.status);
   }
-  return (await resposta.json()) as UsuarioDaEquipe;
+  return (await resposta.json()) as T;
+}
+
+/** Quem está logado como equipe, ou `null`. */
+export function buscarUsuarioDaEquipe(): Promise<UsuarioDaEquipe | null> {
+  return buscarDaEquipe<UsuarioDaEquipe>("/api/equipe/eu/", "a sessão da equipe");
+}
+
+/** Os números dos cartões do Relatório, no recorte pedido. `null`: sessão expirou. */
+export function buscarIndicadoresDoRelatorio(
+  filtros: FiltrosDoRelatorio,
+): Promise<IndicadoresDoRelatorio | null> {
+  return buscarDaEquipe<IndicadoresDoRelatorio>(
+    "/api/equipe/relatorio/indicadores/",
+    "os indicadores do Relatório",
+    filtros,
+  );
+}
+
+/** Os dados dos gráficos do Relatório, no recorte pedido. `null`: sessão expirou. */
+export function buscarDistribuicaoDoRelatorio(
+  filtros: FiltrosDoRelatorio,
+): Promise<DistribuicaoDoRelatorio | null> {
+  return buscarDaEquipe<DistribuicaoDoRelatorio>(
+    "/api/equipe/relatorio/distribuicao/",
+    "a distribuição do Relatório",
+    filtros,
+  );
 }
