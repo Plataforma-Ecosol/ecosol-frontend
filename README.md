@@ -117,6 +117,38 @@ de `localhost:8001/media/` no ambiente local. Duas configurações decorrem diss
   chama a API por um endereço interno (`backend:8001`), que o navegador da
   pessoa não alcança.
 
+## Páginas institucionais do Saiba mais
+
+O "Saiba mais" tem uma página índice (`/saiba-mais`) e uma página por
+subgrupo: Casa Azul, Economia Solidária e ITES/IFRJ. O Fórum de Economia
+Solidária de Niterói entra quando o texto dele for validado.
+
+**Todas são estáticas, com o texto no código, e não no Admin.** É uma decisão,
+e não dívida técnica
+([PRD](docs/PRD/PRD_Saiba_Mais_Subgrupos_Estaticos_v1.md)). A plataforma foi
+desenvolvida pela ITES/IFRJ, e a Casa Azul vai ficar com o controle total dela.
+Ficou combinado que **as páginas da ITES/IFRJ e da Economia Solidária
+continuam no ar depois da saída da ITES**. Por isso elas não podem virar um
+texto que qualquer login do Admin troca ou apaga.
+
+O teste `src/app/saiba-mais/paginas-institucionais.test.tsx` falha se uma
+dessas páginas sair do site ou ficar vazia, ou se o crédito da ITES sumir.
+Mudar o texto não quebra o teste. Antes de apagá-lo, leia o PRD.
+
+### Como mudar um texto
+
+Toda mudança é um PR para a `staging`, com o CI verde, como qualquer outra.
+
+| O que mudar | Onde |
+| --- | --- |
+| Contato da Casa (telefone, e-mail, endereço, horário, redes) e os textos "Quem somos" e "Sobre a rede" | `src/lib/casa.ts` |
+| Nome, frase do cartão e descrição (Google e prévia de link) de cada subgrupo | `src/lib/saiba-mais.ts` |
+| O texto de cada página | `src/componentes/saiba-mais/Conteudo*.tsx` |
+
+Um dado da Casa que ainda não foi confirmado fica de fora, nunca com texto
+provisório: a página esconde o que não existe. E só canais institucionais,
+nunca o telefone ou o e-mail pessoal de quem atende.
+
 ## Testes e lint
 
 ```bash
