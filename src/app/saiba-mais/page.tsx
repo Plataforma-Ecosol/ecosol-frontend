@@ -1,9 +1,7 @@
-import { ArrowRight, Mail, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { BotaoCopiar } from "@/componentes/BotaoCopiar";
-import { CASA, telefoneDaCasa, temContato } from "@/lib/casa";
+import { RedirecionaContatoAntigo } from "@/componentes/saiba-mais/RedirecionaContatoAntigo";
 import { caminhoDoSubgrupo, SUBGRUPOS } from "@/lib/saiba-mais";
 
 // Sem `openGraph` próprio: declarar um descartaria o do layout, e a prévia
@@ -21,18 +19,19 @@ export const metadata: Metadata = {
  *
  * **Estática, sem chamada à API.**
  *
- * O contato curto, com `id="contato"`, existe por causa dos links antigos:
- * `/saiba-mais#contato` ficou no rodapé por meses e pode estar salvo fora do
- * site. O fragmento nunca chega ao servidor, então não há como redirecioná-lo.
- * Sem esse `id`, o link antigo abriria a página no topo, sem o contato. O
- * contato completo e oficial mora na página da Casa Azul.
+ * **Sem bloco de contato.** O contato completo e oficial mora na página da
+ * Casa Azul, e o cartão dela já o anuncia (ver
+ * `docs/PRD/PRD_Saiba_Mais_Subgrupos_Estaticos_v1.md`).
+ *
+ * O `RedirecionaContatoAntigo` cuida dos links antigos `/saiba-mais#contato`,
+ * que ficaram no rodapé por meses e podem estar salvos fora do site. O
+ * fragmento nunca chega ao servidor, então só o navegador pode redirecioná-lo.
  */
 export default function SaibaMais() {
-  const telefone = telefoneDaCasa(CASA);
-  const contatoCompleto = `${caminhoDoSubgrupo("casa-azul")}#contato`;
-
   return (
     <article className="space-y-10">
+      <RedirecionaContatoAntigo />
+
       <header className="space-y-2">
         <h1 className="text-3xl font-bold text-azul">Saiba mais</h1>
         <p className="text-lg text-texto">
@@ -61,59 +60,6 @@ export default function SaibaMais() {
           </li>
         ))}
       </ul>
-
-      {temContato(CASA) && (
-        <section
-          id="contato"
-          className="scroll-mt-4 space-y-4 rounded-xl border border-dourado-200 bg-white p-5"
-        >
-          <h2 className="text-xl font-bold text-azul">Fale com a Casa</h2>
-
-          {telefone && (
-            <div className="flex flex-wrap items-center gap-3 rounded-lg bg-azul-50 px-3 py-2">
-              <Phone aria-hidden className="size-5 shrink-0 text-azul" />
-              <p>
-                <span className="sr-only">Telefone: </span>
-                {telefone.discagem ? (
-                  <a
-                    href={`tel:${telefone.discagem}`}
-                    className="font-semibold text-azul-900 tabular-nums underline-offset-4 hover:underline"
-                  >
-                    {telefone.exibir}
-                  </a>
-                ) : (
-                  <span className="font-semibold text-azul-900 tabular-nums">
-                    {telefone.exibir}
-                  </span>
-                )}
-              </p>
-              <BotaoCopiar texto={telefone.exibir} rotulo="telefone" />
-            </div>
-          )}
-
-          {CASA.email && (
-            <p className="flex items-center gap-3">
-              <Mail aria-hidden className="size-5 shrink-0 text-azul" />
-              <a
-                href={`mailto:${CASA.email}`}
-                className="font-semibold break-all text-azul underline underline-offset-4 hover:text-azul-900"
-              >
-                {CASA.email}
-              </a>
-            </p>
-          )}
-
-          <p>
-            <Link
-              href={contatoCompleto}
-              className="inline-flex min-h-11 items-center gap-1 font-semibold text-azul underline underline-offset-4 hover:text-azul-900"
-            >
-              Endereço, horário e redes sociais
-              <ArrowRight aria-hidden className="size-4" />
-            </Link>
-          </p>
-        </section>
-      )}
     </article>
   );
 }

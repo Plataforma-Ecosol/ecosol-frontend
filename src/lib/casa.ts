@@ -99,8 +99,8 @@ export function telefoneDaCasa(
 }
 
 /**
- * Se o "Saiba mais" tem o bloco "Fale com a Casa" (`#contato`): o completo, na
- * página da Casa Azul, e o curto, na página índice.
+ * Se a página da Casa Azul tem o bloco "Fale com a Casa" (`#contato`). É o
+ * único: a página índice deixou de ter o contato curto.
  *
  * O link do rodapé usa a mesma função (por `caminhoDoContato`, em
  * `lib/saiba-mais.ts`): sem o bloco, ele aponta para a página, e não para uma
