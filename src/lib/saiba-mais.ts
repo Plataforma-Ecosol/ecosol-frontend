@@ -1,22 +1,24 @@
 /**
  * Os subgrupos do "Saiba mais": a lista única que a página índice, a rota
- * `/saiba-mais/[subgrupo]` e, depois, a navegação e o sitemap usam.
+ * `/saiba-mais/[subgrupo]`, a navegação e o sitemap usam.
  *
- * **Os slugs são os do backend** (`SecaoSaibaMais.Subgrupo`, em
- * `rede/models/secao_saiba_mais.py`). Quando o conteúdo passar a vir da API,
- * o slug da URL é o mesmo `slug` que ela devolve, sem tabela de conversão. O
- * `saiba-mais.test.ts` guarda essa igualdade.
+ * **Estáticos, por decisão.** O texto de cada subgrupo fica no código, e não
+ * no Admin, e muda só por PR. Não é dívida técnica: a Casa Azul vai ficar com
+ * o controle da plataforma, e as páginas da ITES/IFRJ e da Economia Solidária
+ * não podem virar um texto que qualquer login do Admin troca ou apaga (ver
+ * `docs/PRD/PRD_Saiba_Mais_Subgrupos_Estaticos_v1.md`).
  *
- * Ver `docs/PRD/PRD_Saiba_Mais_Rotas_e_Indice_v1.md`.
+ * **Os slugs são endereços publicados.** Mudar um quebra links salvos e a
+ * entrada no sitemap. O `saiba-mais.test.ts` guarda a lista.
  */
 import { temContato, type Casa } from "@/lib/casa";
 
-/** Os mesmos valores de `SecaoSaibaMais.Subgrupo` no backend. */
+/** O último trecho de `/saiba-mais/<slug>`. */
 export type SlugDoSubgrupo = "casa-azul" | "economia-solidaria" | "ites-ifrj";
 
 export type Subgrupo = {
   slug: SlugDoSubgrupo;
-  /** O mesmo rótulo que a API devolve em `nome`. */
+  /** O nome curto: cartão da índice, pílulas e trilha. */
   nome: string;
   /** Uma frase para o cartão da página índice. */
   resumo: string;

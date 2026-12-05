@@ -6,6 +6,10 @@ import { CASA } from "@/lib/casa";
 /**
  * O subgrupo "Economia Solidária": o que é a Rede de Economia Solidária de
  * Niterói, com os caminhos para os coletivos e a agenda.
+ *
+ * **Página institucional: fica no ar depois da saída da ITES**, por acordo
+ * com a Casa Azul. É estática de propósito, e não sai do Admin (ver
+ * `docs/PRD/PRD_Saiba_Mais_Subgrupos_Estaticos_v1.md`).
  */
 export function ConteudoEconomiaSolidaria() {
   return (

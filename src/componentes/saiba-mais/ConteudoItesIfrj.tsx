@@ -8,8 +8,11 @@ const ENDERECO_DO_ITES = "Estr. Washington Luís, 1596 - Sapê, Niterói - RJ, 2
 /**
  * O subgrupo "ITES/IFRJ": quem faz a plataforma.
  *
- * Crédito do projeto e da licença, e não dado da Casa: fica fixo aqui mesmo
- * quando o resto passar a vir do Admin, e sem `<address>`.
+ * Crédito do projeto e da licença, e não dado da Casa: sem `<address>`.
+ *
+ * **Página institucional: fica no ar depois da saída da ITES**, por acordo
+ * com a Casa Azul. É estática de propósito, e não sai do Admin (ver
+ * `docs/PRD/PRD_Saiba_Mais_Subgrupos_Estaticos_v1.md`).
  */
 export function ConteudoItesIfrj() {
   return (

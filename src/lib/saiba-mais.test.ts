@@ -1,9 +1,8 @@
 /**
  * A lista dos subgrupos do "Saiba mais".
  *
- * O primeiro teste é a guarda contra o frontend divergir do backend: os slugs
- * são os valores de `SecaoSaibaMais.Subgrupo` (`rede/models/secao_saiba_mais.py`),
- * e o conteúdo vindo da API (frontend#75) depende dessa igualdade.
+ * O primeiro teste guarda os endereços publicados: mudar um slug quebra links
+ * salvos e a entrada no sitemap.
  */
 import { describe, expect, it } from "vitest";
 
@@ -16,7 +15,7 @@ import {
 } from "@/lib/saiba-mais";
 
 describe("SUBGRUPOS", () => {
-  it("tem exatamente os slugs do backend, nesta ordem", () => {
+  it("tem exatamente estes slugs, nesta ordem", () => {
     expect(SUBGRUPOS.map(({ slug }) => slug)).toEqual([
       "casa-azul",
       "economia-solidaria",
@@ -49,7 +48,7 @@ describe("SUBGRUPOS", () => {
     }
   });
 
-  it("os nomes são os rótulos do backend", () => {
+  it("os nomes curtos dos cartões e das pílulas", () => {
     expect(SUBGRUPOS.map(({ nome }) => nome)).toEqual([
       "Casa Azul",
       "Economia Solidária",
