@@ -1,30 +1,16 @@
 /**
- * A página índice do "Saiba mais": um cartão por subgrupo e o contato curto.
+ * A página índice do "Saiba mais": um cartão por subgrupo, e nada mais.
  *
- * O contato curto existe para os links antigos `/saiba-mais#contato`. Sem o
- * `id`, eles abririam a página no topo, sem o contato — este teste impede que
- * ele suma sem ninguém perceber.
+ * O "Fale com a Casa" saiu daqui (ver
+ * `docs/PRD/PRD_Saiba_Mais_Subgrupos_Estaticos_v1.md`): o contato oficial
+ * mora na página da Casa Azul. O último bloco impede que ele volte sem
+ * ninguém perceber. O redirecionamento do antigo `#contato` tem teste próprio,
+ * em `RedirecionaContatoAntigo.test.tsx`.
  */
 import { render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import type { Casa } from "@/lib/casa";
-
-const { CASA: REAL } = await vi.importActual<typeof import("@/lib/casa")>("@/lib/casa");
-
-const dados = vi.hoisted(() => ({ casa: {} as Casa }));
-vi.mock("@/lib/casa", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/casa")>()),
-  get CASA() {
-    return dados.casa;
-  },
-}));
-
-const { default: SaibaMais, metadata } = await import("@/app/saiba-mais/page");
-
-beforeEach(() => {
-  dados.casa = { ...REAL };
-});
+import SaibaMais, { metadata } from "@/app/saiba-mais/page";
 
 describe("Saiba mais — índice", () => {
   it("o h1 é 'Saiba mais'", () => {
@@ -66,48 +52,25 @@ describe("Saiba mais — índice", () => {
   });
 });
 
-describe("Saiba mais — contato curto (#contato)", () => {
-  it("existe, com telefone, e-mail e o caminho para o contato completo", () => {
+describe("Saiba mais — sem bloco de contato", () => {
+  it("não tem o 'Fale com a Casa', nem a âncora #contato", () => {
     render(<SaibaMais />);
 
-    const secao = document.getElementById("contato");
-    expect(secao).not.toBeNull();
-    const caixa = within(secao as HTMLElement);
-
-    expect(caixa.getByRole("link", { name: "(21) 2717-8350" })).toHaveAttribute(
-      "href",
-      "tel:+552127178350",
-    );
-    expect(caixa.getByRole("link", { name: "coordenaecosol@gmail.com" })).toHaveAttribute(
-      "href",
-      "mailto:coordenaecosol@gmail.com",
-    );
-    expect(
-      caixa.getByRole("link", { name: "Endereço, horário e redes sociais" }),
-    ).toHaveAttribute("href", "/saiba-mais/casa-azul#contato");
-  });
-
-  it("não é o contato oficial: nenhum <address> na índice", () => {
-    const { container } = render(<SaibaMais />);
-
-    expect(container.querySelector("address")).toBeNull();
-  });
-
-  it("sem nenhum contato, o bloco some, e os cartões continuam", () => {
-    dados.casa = { nome: REAL.nome };
-    render(<SaibaMais />);
-
-    expect(document.getElementById("contato")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Fale com a Casa" })).toBeNull();
-    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    expect(document.getElementById("contato")).toBeNull();
   });
 
-  it("só com o e-mail, nada de telefone", () => {
-    dados.casa = { nome: REAL.nome, email: REAL.email };
+  it("não tem telefone, e-mail nem botão de copiar", () => {
     const { container } = render(<SaibaMais />);
 
     expect(container.querySelector('a[href^="tel:"]')).toBeNull();
-    expect(screen.queryByRole("button", { name: "Copiar" })).toBeNull();
-    expect(screen.getByRole("link", { name: "coordenaecosol@gmail.com" })).toBeInTheDocument();
+    expect(container.querySelector('a[href^="mailto:"]')).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("os únicos links são os dos cartões", () => {
+    render(<SaibaMais />);
+
+    expect(screen.getAllByRole("link")).toHaveLength(screen.getAllByRole("listitem").length);
   });
 });
