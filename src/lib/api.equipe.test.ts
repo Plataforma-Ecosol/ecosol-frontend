@@ -19,7 +19,12 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
-const { ErroDaApi, buscarUsuarioDaEquipe } = await import("@/lib/api");
+const {
+  ErroDaApi,
+  buscarDistribuicaoDoRelatorio,
+  buscarIndicadoresDoRelatorio,
+  buscarUsuarioDaEquipe,
+} = await import("@/lib/api");
 
 function respondeCom(status: number, corpo: unknown = {}) {
   const fetch = vi.fn().mockResolvedValue(
@@ -88,5 +93,69 @@ describe("buscarUsuarioDaEquipe", () => {
       headers: { cookie: "sessionid=abc" },
       cache: "no-store",
     });
+  });
+});
+
+describe.each([
+  ["buscarIndicadoresDoRelatorio", buscarIndicadoresDoRelatorio, "/api/equipe/relatorio/indicadores/"],
+  ["buscarDistribuicaoDoRelatorio", buscarDistribuicaoDoRelatorio, "/api/equipe/relatorio/distribuicao/"],
+] as const)("%s", (_nome, buscarDoRelatorio, caminho) => {
+  it("sem cookie de sessão, devolve null sem chamar a API", async () => {
+    const fetch = respondeCom(200, {});
+
+    expect(await buscarDoRelatorio({})).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("repassa só o sessionid, sem cache", async () => {
+    cookiesDoNavegador.set("sessionid", "abc");
+    cookiesDoNavegador.set("csrftoken", "xyz");
+    const fetch = respondeCom(200, { total: 0 });
+
+    expect(await buscarDoRelatorio({})).toEqual({ total: 0 });
+    const [url, opcoes] = fetch.mock.calls[0];
+    expect(url).toBe(`http://localhost:8001${caminho}`);
+    expect(opcoes).toEqual({ headers: { cookie: "sessionid=abc" }, cache: "no-store" });
+  });
+
+  it("leva de, ate e situacao na URL", async () => {
+    cookiesDoNavegador.set("sessionid", "abc");
+    const fetch = respondeCom(200, {});
+
+    await buscarDoRelatorio({ de: "2026-06-01", ate: "2026-11-30", situacao: "regular" });
+
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.pathname).toBe(caminho);
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      de: "2026-06-01",
+      ate: "2026-11-30",
+      situacao: "regular",
+    });
+  });
+
+  it("não leva filtro vazio", async () => {
+    cookiesDoNavegador.set("sessionid", "abc");
+    const fetch = respondeCom(200, {});
+
+    await buscarDoRelatorio({ de: "", ate: undefined });
+
+    expect(fetch.mock.calls[0][0]).toBe(`http://localhost:8001${caminho}`);
+  });
+
+  it.each([401, 403])("com %i, devolve null (sessão expirou)", async (status) => {
+    cookiesDoNavegador.set("sessionid", "abc");
+    respondeCom(status, { detail: "..." });
+
+    expect(await buscarDoRelatorio({})).toBeNull();
+  });
+
+  it("com 500, lança ErroDaApi", async () => {
+    cookiesDoNavegador.set("sessionid", "abc");
+    respondeCom(500);
+
+    const erro = await buscarDoRelatorio({}).catch((e: unknown) => e);
+
+    expect(erro).toBeInstanceOf(ErroDaApi);
+    expect((erro as InstanceType<typeof ErroDaApi>).status).toBe(500);
   });
 });
