@@ -139,3 +139,48 @@ export interface PontoDeInteresse {
   criado_em: string;
   atualizado_em: string;
 }
+
+// --- Relatório da equipe ----------------------------------------------------
+//
+// Contrato da seção "API da equipe" do `README.md` do backend. As duas
+// respostas só têm contagens (HU21, cenário 5): nenhum nome de coletivo e
+// nenhum dado de pessoa. Um campo novo aqui que não seja número ou rótulo de
+// agrupamento é sinal de que algo saiu do lugar no backend.
+
+/** Os mesmos valores de `Coletivo.Situacao` no backend. */
+export type SlugDaSituacao = "regular" | "em_transicao" | "encerrado";
+
+/** Recorte do Relatório. Vale igual para os indicadores e para a distribuição. */
+export type FiltrosDoRelatorio = {
+  /** AAAA-MM-DD, pela data do cadastro (`criado_em`). */
+  de?: string;
+  /** AAAA-MM-DD, inclusivo. */
+  ate?: string;
+  situacao?: SlugDaSituacao;
+};
+
+/** `GET /api/equipe/relatorio/indicadores/`: os números dos cartões. */
+export type IndicadoresDoRelatorio = {
+  total_coletivos: number;
+  /** Sempre as três situações, na ordem do model, com zero na que não tiver coletivo. */
+  por_situacao: { slug: SlugDaSituacao; nome: string; total: number }[];
+  /** `aptos + nao_aptos` é sempre `total_coletivos`. */
+  aptidao: { minimo_de_pessoas: number; aptos: number; nao_aptos: number };
+  total_membros: number;
+};
+
+/** `GET /api/equipe/relatorio/distribuicao/`: os dados dos gráficos. */
+export type DistribuicaoDoRelatorio = {
+  total: number;
+  /** Do bairro com mais coletivos ao com menos; `null` (sem bairro) por último. */
+  por_bairro: { bairro: string | null; total: number }[];
+  /** Um coletivo conta em cada categoria; a linha toda nula (sem categoria) por último. */
+  por_categoria: {
+    id: number | null;
+    nome: string | null;
+    slug: string | null;
+    total: number;
+  }[];
+  /** Série contínua, do primeiro ao último mês com cadastro. `mes`: AAAA-MM. */
+  por_mes: { mes: string; total: number }[];
+};
